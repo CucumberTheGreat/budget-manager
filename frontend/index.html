@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ledger — Budget Planner</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<header class="masthead">
+  <div class="masthead-inner">
+    <h1>Ledger</h1>
+    <p class="tagline">A weekly &amp; monthly budget planner</p>
+  </div>
+</header>
+
+<main class="page">
+
+  <!-- No active budget state -->
+  <section id="no-budget-state" class="panel hidden">
+    <button type="button" id="back-to-dashboard-btn" class="btn-text hidden">← Back to dashboard</button>
+    <h2>Open a new period</h2>
+    <p class="muted">You don't have an active budget right now. Start a weekly or monthly period to begin tracking.</p>
+    <form id="new-budget-form" class="form-row">
+      <label>
+        Period
+        <select id="period-type" required>
+          <option value="weekly">Weekly</option>
+          <option value="monthly">Monthly</option>
+        </select>
+      </label>
+      <label>
+        Start date
+        <input type="date" id="period-start" required>
+      </label>
+      <label>
+        Total budget
+        <input type="number" id="period-amount" step="0.01" min="0.01" placeholder="0.00" required>
+      </label>
+      <button type="submit" class="btn-primary">Start period</button>
+    </form>
+  </section>
+
+  <!-- Active budget dashboard -->
+  <section id="dashboard" class="hidden">
+
+    <div class="hero-row">
+      <div class="hero">
+        <p class="hero-label">You can spend today</p>
+        <p class="hero-number"><span class="currency">$</span><span id="daily-allowance">0.00</span></p>
+        <p class="hero-sub" id="days-remaining-text">— days left in this period</p>
+      </div>
+
+      <div class="savings-toggle">
+        <label class="switch">
+          <input type="checkbox" id="include-savings-toggle">
+          <span>Include savings in total</span>
+        </label>
+        <p class="total-balance">Total: <span id="total-balance">$0.00</span></p>
+      </div>
+    </div>
+
+    <div class="ledger-grid">
+
+      <div class="panel">
+        <div class="panel-heading">
+          <h2>Current period</h2>
+          <span class="pill" id="period-pill">—</span>
+        </div>
+        <dl class="stat-list">
+          <div><dt>Budget</dt><dd id="stat-budget">$0.00</dd></div>
+          <div><dt>Spent</dt><dd id="stat-spent">$0.00</dd></div>
+          <div><dt>Sent to savings</dt><dd id="stat-saved">$0.00</dd></div>
+          <div><dt>Remaining</dt><dd id="stat-remaining">$0.00</dd></div>
+        </dl>
+        <button id="new-period-btn" class="btn-text">+ Start a new period</button>
+        <br><br>
+        <button id="end-period-btn" class="btn-text">End this period &amp; start a new one →</button>
+      </div>
+
+      <div class="panel">
+        <div class="panel-heading">
+          <h2>Add an expense</h2>
+        </div>
+        <form id="expense-form" class="form-stack">
+          <label>
+            Amount
+            <input type="number" id="expense-amount" step="0.01" min="0.01" placeholder="0.00" required>
+          </label>
+          <label>
+            Category
+            <select id="expense-category" required>
+              <option value="Food">Food</option>
+              <option value="Transport">Transport</option>
+              <option value="Bills">Bills</option>
+              <option value="Entertainment">Entertainment</option>
+              <option value="Shopping">Shopping</option>
+              <option value="Other">Other</option>
+            </select>
+          </label>
+          <label>
+            Date
+            <input type="date" id="expense-date" required>
+          </label>
+          <label>
+            Note <span class="optional">(optional)</span>
+            <input type="text" id="expense-note" placeholder="e.g. lunch with friends">
+          </label>
+          <button type="submit" class="btn-primary">Add expense</button>
+        </form>
+      </div>
+
+    </div>
+
+    <div class="ledger-grid">
+
+      <div class="panel">
+        <div class="panel-heading">
+          <h2>Transactions</h2>
+        </div>
+        <table class="ledger-table" id="expense-table">
+          <thead>
+            <tr><th>Date</th><th>Category</th><th>Note</th><th class="num">Amount</th><th></th></tr>
+          </thead>
+          <tbody id="expense-rows">
+            <tr><td colspan="5" class="empty-row">No expenses yet in this period.</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="panel">
+        <div class="panel-heading">
+          <h2>By category</h2>
+        </div>
+        <div class="category-chart-wrap">
+          <div class="category-chart" id="category-chart"></div>
+          <div id="category-breakdown" class="category-list">
+            <p class="empty-row">Nothing to break down yet.</p>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <div class="panel">
+      <div class="panel-heading">
+        <h2>Savings goals</h2>
+      </div>
+
+      <form id="goal-form" class="form-row">
+        <label>
+          Goal name
+          <input type="text" id="goal-name" placeholder="e.g. New laptop" required>
+        </label>
+        <label>
+          Target amount
+          <input type="number" id="goal-target" step="0.01" min="0.01" placeholder="0.00" required>
+        </label>
+        <button type="submit" class="btn-primary">Create goal</button>
+      </form>
+
+      <div id="goals-list" class="goals-list"></div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-heading">
+        <h2>Past periods</h2>
+      </div>
+      <table class="ledger-table" id="history-table">
+        <thead>
+          <tr><th>Period</th><th>Dates</th><th class="num">Budget</th><th class="num">Spent</th><th class="num">Remaining</th></tr>
+        </thead>
+        <tbody id="history-rows">
+          <tr><td colspan="5" class="empty-row">No past periods yet.</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+  </section>
+
+</main>
+
+<!-- Transfer to savings modal -->
+<div id="transfer-modal" class="modal-backdrop hidden">
+  <div class="modal">
+    <h3>Move money into <span id="transfer-goal-name"></span></h3>
+    <form id="transfer-form">
+      <label>
+        Amount
+        <input type="number" id="transfer-amount" step="0.01" min="0.01" placeholder="0.00" required>
+      </label>
+      <div class="modal-actions">
+        <button type="button" class="btn-text" id="transfer-cancel">Cancel</button>
+        <button type="submit" class="btn-primary">Transfer</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script src="js/app.js"></script>
+</body>
+</html>
