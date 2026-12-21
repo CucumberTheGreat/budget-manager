@@ -15,11 +15,12 @@ Most budget trackers just show you a running total. Ledger goes one step further
 - **Savings goals** — set a target (e.g. "New Laptop"), transfer money into it from your active budget, and track progress
 - **Include/exclude savings toggle** — view your total balance either with or without money you've set aside, so savings never get accidentally treated as spendable
 - **Budget history** — past periods are kept and viewable, not overwritten
+- **Switch views anytime** — move between the dashboard and the "start a new period" screen without losing your current budget
 
 ## Tech stack
 
 - **Backend**: Python, Flask (REST API)
-- **Database**: PostgreSQL via SQLAlchemy
+- **Database**: SQLite by default (PostgreSQL supported) via SQLAlchemy
 - **Frontend**: HTML, CSS, vanilla JavaScript (no framework — calls the API directly with `fetch`)
 
 ## Project structure
@@ -49,24 +50,28 @@ Money moved into a savings goal is treated as leaving the spendable pool immedia
 
 ## Setup
 
-1. Install PostgreSQL and create a database:
-   ```sql
-   CREATE DATABASE budget_planner;
-   ```
-2. Install backend dependencies:
+1. Install the backend dependencies:
    ```bash
    cd backend
-   pip install -r requirements.txt
+   pip install Flask Flask-SQLAlchemy
    ```
-3. Set your database connection (or edit the default in `config.py`):
-   ```bash
-   export DATABASE_URL="postgresql://username:password@localhost:5432/budget_planner"
-   ```
-4. Run the app:
+2. Run the app:
    ```bash
    python app.py
    ```
-5. Open `http://localhost:5000` — the Flask app serves both the API and the frontend.
+3. Open `http://localhost:5000`. The Flask app serves both the API and the frontend.
+
+The app uses SQLite by default, so there's nothing else to install. The database file is created automatically at `backend/instance/budget.db` the first time you run it.
+
+### Using PostgreSQL instead (optional)
+
+Create a database named `budget_planner`, install `psycopg2-binary`, and set the connection string before running:
+
+```bash
+export DATABASE_URL="postgresql://username:password@localhost:5432/budget_planner"
+```
+
+On Windows PowerShell, use `$env:DATABASE_URL="..."` instead of `export`.
 
 ## API overview
 
@@ -80,12 +85,4 @@ Money moved into a savings goal is treated as leaving the spendable pool immedia
 | DELETE | `/api/expenses/<id>` | Remove an expense |
 | GET | `/api/budgets/<id>/summary` | Category breakdown for a period |
 | GET/POST | `/api/savings-goals` | List or create savings goals |
-| POST | `/api/savings-goals/<id>/transfer` | Move money into a goal |
-| GET | `/api/savings/total` | Total saved across all goals |
-
-## Next steps
-
-- User accounts / authentication (currently single-user, local use)
-- A React frontend as a v2, once I've learned the framework
-- Recurring/scheduled expenses (e.g. rent, subscriptions)
-- Charts for spending trends across periods
+| POST |
