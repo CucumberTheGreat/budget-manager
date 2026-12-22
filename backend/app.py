@@ -58,10 +58,18 @@ def create_budget():
     end_date = Budget.calculate_end_date(period_type, start_date)
 
     if start_date <= date.today():
+        # Starting now (or backdated): close whatever is active so only one runs at a time
         yesterday = date.today() - timedelta(days=1)
         for old in Budget.query.all():
             if old.is_active():
                 old.end_date = yesterday
+    else:
+        # Future period: leave the current one alone, but don't allow overlaps
+        for other in Budget.query.all():
+            if other.start_date <= end_date and other.end_date >= start_date:
+                return jsonify({
+                    "error": f"That overlaps an existing period ({other.start_date} to {other.end_date})."
+                }), 400
 
     budget = Budget(
         period_type=period_type,

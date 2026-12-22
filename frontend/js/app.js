@@ -1,6 +1,7 @@
 const API = "/api";
 
-let activeBudget = null;
+let currentBudget = null;   // the period shown on the dashboard (current, upcoming or past)
+let allBudgets = [];        // every period, used by the "All periods" table
 let includeSavings = false;
 
 // ---------------------------------------------------------
@@ -11,13 +12,16 @@ function money(n) {
 }
 
 function todayISO() {
-  return new Date().toISOString().split("T")[0];
+  const d = new Date();
+  const pad = n => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 }
-function showView(view) {
-  document.getElementById("no-budget-state").classList.toggle("hidden", view !== "start");
-  document.getElementById("dashboard").classList.toggle("hidden", view !== "dashboard");
-  document.getElementById("back-to-dashboard-btn").classList.toggle("hidden", !(view === "start" && activeBudget));
-} 
+
+function dateRange(b) {
+  // A period ended on its own start day has an end date before its start date
+  if (b.end_date < b.start_date) return `${b.start_date} (ended same day)`;
+  return `${b.start_date} → ${b.end_date}`;
+}
 
 async function api(path, options = {}) {
   const res = await fetch(API + path, {
@@ -30,6 +34,23 @@ async function api(path, options = {}) {
   }
   if (res.status === 204) return null;
   return res.json();
+}
+
+// ---------------------------------------------------------
+// Switching between the start screen and the dashboard
+// ---------------------------------------------------------
+function showView(view) {
+  document.getElementById("no-budget-state").classList.toggle("hidden", view !== "start");
+  document.getElementById("dashboard").classList.toggle("hidden", view !== "dashboard");
+  document.getElementById("back-to-dashboard-btn").classList.toggle("hidden", !(view === "start" && currentBudget));
+  drawHistory();
+}
+
+async function openBudget(id) {
+  currentBudget = { id };
+  showView("dashboard");
+  await renderDashboard();
+  window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
 // ---------------------------------------------------------
@@ -94,61 +115,98 @@ function buildCategoryChart(breakdown, budgetAmount, totalSpent) {
 // ---------------------------------------------------------
 // Load + render everything
 // ---------------------------------------------------------
-async function init() {
+async function init(preferId = null) {
   document.getElementById("expense-date").value = todayISO();
   document.getElementById("period-start").value = todayISO();
 
-  activeBudget = await api("/budgets/active");
+  const budgets = await api("/budgets"); // newest start date first
+  allBudgets = budgets;
 
-    if (!activeBudget) {
-    showView("start");
-  } else {
+  const preferred = preferId ? budgets.find(b => b.id === preferId) : null;
+  const active = budgets.find(b => b.status === "active");
+  const nextUpcoming = budgets
+    .filter(b => b.status === "upcoming")
+    .sort((a, b) => a.start_date.localeCompare(b.start_date))[0];
+
+  // Which period does the dashboard show? The one asked for, else the active one,
+  // else the next upcoming one, else the most recent past one (if any).
+  currentBudget = preferred || active || nextUpcoming || budgets[0] || null;
+
+  if (preferred || active || nextUpcoming) {
     showView("dashboard");
     await renderDashboard();
+  } else {
+    // Nothing running or coming up: land on the start form.
+    // The "Back to dashboard" link still lets you view the latest past period.
+    showView("start");
   }
+}
 
-  await renderHistory();
+async function refreshHistory() {
+  allBudgets = await api("/budgets");
+  drawHistory();
 }
 
 async function renderDashboard() {
-  activeBudget = await api(`/budgets/${activeBudget.id}`);
+  currentBudget = await api(`/budgets/${currentBudget.id}`);
+  const b = currentBudget;
+  const status = b.status;
 
-  document.getElementById("period-pill").textContent =
-    `${activeBudget.period_type} · ${activeBudget.start_date} → ${activeBudget.end_date}`;
+  document.getElementById("period-heading").textContent =
+    { active: "Current period", upcoming: "Upcoming period", past: "Past period" }[status];
+  document.getElementById("period-pill").textContent = `${b.period_type} · ${dateRange(b)}`;
 
-  document.getElementById("stat-budget").textContent = `$${money(activeBudget.amount)}`;
-  document.getElementById("stat-spent").textContent = `$${money(activeBudget.total_spent)}`;
-  document.getElementById("stat-saved").textContent = `$${money(activeBudget.total_saved)}`;
-  document.getElementById("stat-remaining").textContent = `$${money(activeBudget.remaining_amount)}`;
+  document.getElementById("stat-budget").textContent = `$${money(b.amount)}`;
+  document.getElementById("stat-spent").textContent = `$${money(b.total_spent)}`;
+  document.getElementById("stat-saved").textContent = `$${money(b.total_saved)}`;
+  document.getElementById("stat-remaining").textContent = `$${money(b.remaining_amount)}`;
+
+  // Only a running period can be ended early
+  document.getElementById("end-period-btn").classList.toggle("hidden", status !== "active");
+
+  // Headline number depends on where the period is in time
+  const heroValue = status === "past" ? b.remaining_amount : b.daily_allowance;
+  document.getElementById("hero-label").textContent =
+    status === "past" ? "Left over when this period ended"
+    : status === "upcoming" ? `Daily allowance once it starts on ${b.start_date}`
+    : "You can spend today";
 
   const allowanceEl = document.getElementById("daily-allowance");
-  allowanceEl.textContent = money(activeBudget.daily_allowance);
+  allowanceEl.textContent = money(heroValue);
 
   const heroNumber = allowanceEl.closest(".hero-number");
   heroNumber.classList.remove("positive", "warning");
-  heroNumber.classList.add(activeBudget.daily_allowance >= 0 ? "positive" : "warning");
+  heroNumber.classList.add(heroValue >= 0 ? "positive" : "warning");
 
-  const daysText = activeBudget.days_remaining === 1
-    ? "1 day left in this period"
-    : `${activeBudget.days_remaining} days left in this period`;
+  let daysText;
+  if (status === "past") {
+    daysText = "This period has ended";
+  } else if (status === "upcoming") {
+    daysText = `Starts ${b.start_date} · ${b.days_remaining} days long`;
+  } else {
+    daysText = b.days_remaining === 1
+      ? "1 day left in this period"
+      : `${b.days_remaining} days left in this period`;
+  }
   document.getElementById("days-remaining-text").textContent = daysText;
 
   await renderTotalBalance();
   await renderExpenses();
   await renderCategoryBreakdown();
   await renderGoals();
+  await refreshHistory();
 }
 
 async function renderTotalBalance() {
   const savingsData = await api("/savings/total");
   const total = includeSavings
-    ? activeBudget.remaining_amount + savingsData.total_saved
-    : activeBudget.remaining_amount;
+    ? currentBudget.remaining_amount + savingsData.total_saved
+    : currentBudget.remaining_amount;
   document.getElementById("total-balance").textContent = `$${money(total)}`;
 }
 
 async function renderExpenses() {
-  const expenses = await api(`/budgets/${activeBudget.id}/expenses`);
+  const expenses = await api(`/budgets/${currentBudget.id}/expenses`);
   const tbody = document.getElementById("expense-rows");
 
   if (expenses.length === 0) {
@@ -175,12 +233,12 @@ async function renderExpenses() {
 }
 
 async function renderCategoryBreakdown() {
-  const summary = await api(`/budgets/${activeBudget.id}/summary`);
+  const summary = await api(`/budgets/${currentBudget.id}/summary`);
   const container = document.getElementById("category-breakdown");
   const chart = document.getElementById("category-chart");
   const breakdown = summary.category_breakdown;
 
-  chart.innerHTML = buildCategoryChart(breakdown, activeBudget.amount, activeBudget.total_spent);
+  chart.innerHTML = buildCategoryChart(breakdown, currentBudget.amount, currentBudget.total_spent);
 
   if (breakdown.length === 0) {
     container.innerHTML = `<p class="empty-row">Nothing to break down yet.</p>`;
@@ -236,25 +294,38 @@ async function renderGoals() {
   });
 }
 
-async function renderHistory() {
-  const budgets = await api("/budgets");
-  const past = budgets.filter(b => !b.is_active());
+// "All periods" table: every period, with a View button to open it on the dashboard
+function drawHistory() {
   const tbody = document.getElementById("history-rows");
 
-  if (past.length === 0) {
-    tbody.innerHTML = `<tr><td colspan="5" class="empty-row">No past periods yet.</td></tr>`;
+  if (allBudgets.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="7" class="empty-row">No periods yet.</td></tr>`;
     return;
   }
 
-  tbody.innerHTML = past.map(b => `
-    <tr>
-      <td>${b.period_type}</td>
-      <td>${b.start_date} → ${b.end_date}</td>
-      <td class="num">$${money(b.amount)}</td>
-      <td class="num">$${money(b.total_spent)}</td>
-      <td class="num">$${money(b.remaining_amount)}</td>
-    </tr>
-  `).join("");
+  const dashboardVisible = !document.getElementById("dashboard").classList.contains("hidden");
+
+  tbody.innerHTML = allBudgets.map(b => {
+    const viewing = dashboardVisible && currentBudget && currentBudget.id === b.id;
+    const action = viewing
+      ? `<span class="muted">Viewing</span>`
+      : `<button class="btn-text" data-view="${b.id}">View</button>`;
+    const statusText = b.status.charAt(0).toUpperCase() + b.status.slice(1);
+    return `
+      <tr>
+        <td>${b.period_type}</td>
+        <td>${dateRange(b)}</td>
+        <td class="num">$${money(b.amount)}</td>
+        <td class="num">$${money(b.total_spent)}</td>
+        <td class="num">$${money(b.remaining_amount)}</td>
+        <td>${statusText}</td>
+        <td>${action}</td>
+      </tr>`;
+  }).join("");
+
+  tbody.querySelectorAll("[data-view]").forEach(btn => {
+    btn.addEventListener("click", () => openBudget(Number(btn.dataset.view)));
+  });
 }
 
 // ---------------------------------------------------------
@@ -280,7 +351,7 @@ function closeTransferModal() {
 document.getElementById("new-budget-form").addEventListener("submit", async (e) => {
   e.preventDefault();
   try {
-    await api("/budgets", {
+    const created = await api("/budgets", {
       method: "POST",
       body: JSON.stringify({
         period_type: document.getElementById("period-type").value,
@@ -288,7 +359,8 @@ document.getElementById("new-budget-form").addEventListener("submit", async (e) 
         amount: document.getElementById("period-amount").value,
       }),
     });
-    await init();
+    e.target.reset();
+    await init(created.id); // jump straight to the period you just made
   } catch (err) {
     alert(err.message);
   }
@@ -297,7 +369,7 @@ document.getElementById("new-budget-form").addEventListener("submit", async (e) 
 document.getElementById("expense-form").addEventListener("submit", async (e) => {
   e.preventDefault();
   try {
-    await api(`/budgets/${activeBudget.id}/expenses`, {
+    await api(`/budgets/${currentBudget.id}/expenses`, {
       method: "POST",
       body: JSON.stringify({
         amount: document.getElementById("expense-amount").value,
@@ -337,7 +409,7 @@ document.getElementById("transfer-form").addEventListener("submit", async (e) =>
     await api(`/savings-goals/${transferGoalId}/transfer`, {
       method: "POST",
       body: JSON.stringify({
-        budget_id: activeBudget.id,
+        budget_id: currentBudget.id,
         amount: document.getElementById("transfer-amount").value,
       }),
     });
@@ -357,11 +429,16 @@ document.getElementById("include-savings-toggle").addEventListener("change", asy
 
 document.getElementById("end-period-btn").addEventListener("click", async () => {
   if (confirm("End this period now? It will move to your history and you can start a new one.")) {
-    await api(`/budgets/${activeBudget.id}/end`, { method: "POST" });
+    await api(`/budgets/${currentBudget.id}/end`, { method: "POST" });
     await init();
   }
 });
 
 document.getElementById("new-period-btn").addEventListener("click", () => showView("start"));
-document.getElementById("back-to-dashboard-btn").addEventListener("click", () => showView("dashboard"));
+
+document.getElementById("back-to-dashboard-btn").addEventListener("click", async () => {
+  showView("dashboard");
+  await renderDashboard();
+});
+
 init();

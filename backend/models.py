@@ -41,10 +41,22 @@ class Budget(db.Model):
     def total_saved_from_budget(self):
         return sum((t.amount for t in self.savings_transfers), start=0)
 
+    def status(self):
+        """'upcoming' (hasn't started), 'active' (running now) or 'past' (finished)."""
+        today = date.today()
+        if today < self.start_date:
+            return "upcoming"
+        if today > self.end_date:
+            return "past"
+        return "active"
+
     def days_remaining(self):
         today = date.today()
         if today > self.end_date:
             return 0
+        if today < self.start_date:
+            # not started yet: the whole period is still ahead
+            return (self.end_date - self.start_date).days + 1
         return (self.end_date - today).days + 1  # inclusive of today
 
     def remaining_amount(self):
@@ -57,8 +69,7 @@ class Budget(db.Model):
         return round(self.remaining_amount() / remaining_days, 2)
 
     def is_active(self):
-        today = date.today()
-        return self.start_date <= today <= self.end_date
+        return self.status() == "active"
 
     def to_dict(self):
         return {
@@ -73,6 +84,7 @@ class Budget(db.Model):
             "days_remaining": self.days_remaining(),
             "daily_allowance": self.daily_allowance(),
             "is_active": self.is_active(),
+            "status": self.status(),
         }
 
 

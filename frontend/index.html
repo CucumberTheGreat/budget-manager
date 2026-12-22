@@ -19,11 +19,11 @@
 
 <main class="page">
 
-  <!-- No active budget state -->
+  <!-- Start screen: open a new period -->
   <section id="no-budget-state" class="panel hidden">
     <button type="button" id="back-to-dashboard-btn" class="btn-text hidden">← Back to dashboard</button>
     <h2>Open a new period</h2>
-    <p class="muted">You don't have an active budget right now. Start a weekly or monthly period to begin tracking.</p>
+    <p class="muted">Pick a weekly or monthly period and any start date: today, or a date in the future.</p>
     <form id="new-budget-form" class="form-row">
       <label>
         Period
@@ -44,12 +44,12 @@
     </form>
   </section>
 
-  <!-- Active budget dashboard -->
+  <!-- Dashboard (shows any period: current, upcoming or past) -->
   <section id="dashboard" class="hidden">
 
     <div class="hero-row">
       <div class="hero">
-        <p class="hero-label">You can spend today</p>
+        <p class="hero-label" id="hero-label">You can spend today</p>
         <p class="hero-number"><span class="currency">$</span><span id="daily-allowance">0.00</span></p>
         <p class="hero-sub" id="days-remaining-text">— days left in this period</p>
       </div>
@@ -67,7 +67,7 @@
 
       <div class="panel">
         <div class="panel-heading">
-          <h2>Current period</h2>
+          <h2 id="period-heading">Current period</h2>
           <span class="pill" id="period-pill">—</span>
         </div>
         <dl class="stat-list">
@@ -165,21 +165,26 @@
       <div id="goals-list" class="goals-list"></div>
     </div>
 
-    <div class="panel">
-      <div class="panel-heading">
-        <h2>Past periods</h2>
-      </div>
-      <table class="ledger-table" id="history-table">
-        <thead>
-          <tr><th>Period</th><th>Dates</th><th class="num">Budget</th><th class="num">Spent</th><th class="num">Remaining</th></tr>
-        </thead>
-        <tbody id="history-rows">
-          <tr><td colspan="5" class="empty-row">No past periods yet.</td></tr>
-        </tbody>
-      </table>
-    </div>
-
   </section>
+
+  <!-- All periods: visible on both screens -->
+  <div class="panel">
+    <div class="panel-heading">
+      <h2>All periods</h2>
+    </div>
+    <table class="ledger-table" id="history-table">
+      <thead>
+        <tr>
+          <th>Period</th><th>Dates</th>
+          <th class="num">Budget</th><th class="num">Spent</th><th class="num">Remaining</th>
+          <th>Status</th><th></th>
+        </tr>
+      </thead>
+      <tbody id="history-rows">
+        <tr><td colspan="7" class="empty-row">No periods yet.</td></tr>
+      </tbody>
+    </table>
+  </div>
 
 </main>
 
