@@ -21,7 +21,7 @@
 
   <!-- Start screen: open a new period -->
   <section id="no-budget-state" class="panel hidden">
-    <button type="button" id="back-to-dashboard-btn" class="btn-text hidden">← Back to dashboard</button>
+    <button type="button" id="back-to-dashboard-btn" class="btn-secondary hidden">← Back to dashboard</button>
     <h2>Open a new period</h2>
     <p class="muted">Pick a weekly or monthly period and any start date: today, or a date in the future.</p>
     <form id="new-budget-form" class="form-row">
@@ -76,9 +76,10 @@
           <div><dt>Sent to savings</dt><dd id="stat-saved">$0.00</dd></div>
           <div><dt>Remaining</dt><dd id="stat-remaining">$0.00</dd></div>
         </dl>
-        <button id="new-period-btn" class="btn-text">+ Start a new period</button>
-        <br><br>
-        <button id="end-period-btn" class="btn-text">End this period &amp; start a new one →</button>
+        <div class="panel-actions">
+          <button id="new-period-btn" class="btn-secondary">+ Start a new period</button>
+          <button id="end-period-btn" class="btn-text">End this period &amp; start a new one →</button>
+        </div>
       </div>
 
       <div class="panel">

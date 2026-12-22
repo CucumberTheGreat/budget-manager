@@ -399,3 +399,38 @@ input:focus, select:focus, button:focus {
 --------------------------------------------------------- */
 .hero-number.positive { color: var(--positive); }
 .hero-number.warning { color: var(--warning); }
+
+/* ---------------------------------------------------------
+   Table column spacing
+--------------------------------------------------------- */
+.ledger-table th,
+.ledger-table td { padding-left: 14px; }
+.ledger-table th:first-child,
+.ledger-table td:first-child { padding-left: 0; }
+
+/* ---------------------------------------------------------
+   Secondary button + action rows
+--------------------------------------------------------- */
+.btn-secondary {
+  background: transparent;
+  color: var(--ink);
+  border: 1px solid var(--ink);
+  padding: 8px 16px;
+  font-family: var(--sans);
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.btn-secondary:hover {
+  background: var(--ink);
+  color: var(--paper-raised);
+}
+
+#back-to-dashboard-btn { margin-bottom: 16px; }
+
+.panel-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+}
