@@ -23,6 +23,10 @@ function dateRange(b) {
   return `${b.start_date} → ${b.end_date}`;
 }
 
+function isDashboardVisible() {
+  return !document.getElementById("dashboard").classList.contains("hidden");
+}
+
 async function api(path, options = {}) {
   const res = await fetch(API + path, {
     headers: { "Content-Type": "application/json" },
@@ -294,7 +298,9 @@ async function renderGoals() {
   });
 }
 
-// "All periods" table: every period, with a View button to open it on the dashboard
+// ---------------------------------------------------------
+// "All periods" table: View / Edit / Delete on every row
+// ---------------------------------------------------------
 function drawHistory() {
   const tbody = document.getElementById("history-rows");
 
@@ -303,11 +309,11 @@ function drawHistory() {
     return;
   }
 
-  const dashboardVisible = !document.getElementById("dashboard").classList.contains("hidden");
+  const dashboardVisible = isDashboardVisible();
 
   tbody.innerHTML = allBudgets.map(b => {
     const viewing = dashboardVisible && currentBudget && currentBudget.id === b.id;
-    const action = viewing
+    const viewPart = viewing
       ? `<span class="muted">Viewing</span>`
       : `<button class="btn-text" data-view="${b.id}">View</button>`;
     const statusText = b.status.charAt(0).toUpperCase() + b.status.slice(1);
@@ -319,13 +325,78 @@ function drawHistory() {
         <td class="num">$${money(b.total_spent)}</td>
         <td class="num">$${money(b.remaining_amount)}</td>
         <td>${statusText}</td>
-        <td>${action}</td>
+        <td>
+          <div class="row-actions">
+            ${viewPart}
+            <button class="btn-text" data-edit-period="${b.id}">Edit</button>
+            <button class="row-delete" data-delete-period="${b.id}">Delete</button>
+          </div>
+        </td>
       </tr>`;
   }).join("");
 
   tbody.querySelectorAll("[data-view]").forEach(btn => {
     btn.addEventListener("click", () => openBudget(Number(btn.dataset.view)));
   });
+  tbody.querySelectorAll("[data-edit-period]").forEach(btn => {
+    btn.addEventListener("click", () => openEditModal(Number(btn.dataset.editPeriod)));
+  });
+  tbody.querySelectorAll("[data-delete-period]").forEach(btn => {
+    btn.addEventListener("click", () => deletePeriod(Number(btn.dataset.deletePeriod)));
+  });
+}
+
+async function deletePeriod(id) {
+  const b = allBudgets.find(x => x.id === id);
+  if (!b) return;
+
+  const message =
+    `Delete this ${b.period_type} period (${b.start_date} → ${b.end_date})?\n\n` +
+    `This also deletes its expenses and any money you moved from it into savings goals. ` +
+    `This can't be undone.`;
+  if (!confirm(message)) return;
+
+  try {
+    await api(`/budgets/${id}`, { method: "DELETE" });
+    const wasCurrent = currentBudget && currentBudget.id === id;
+
+    if (isDashboardVisible()) {
+      if (wasCurrent) {
+        await init();            // pick another period (or the start screen)
+      } else {
+        await renderDashboard(); // stay where you are, just refresh the numbers
+      }
+    } else {
+      // On the start screen: stay here, just refresh the table
+      await refreshHistory();
+      if (wasCurrent) {
+        currentBudget = allBudgets[0] ? { id: allBudgets[0].id } : null;
+      }
+      showView("start");
+    }
+  } catch (err) {
+    alert(err.message);
+  }
+}
+
+// ---------------------------------------------------------
+// Edit period modal
+// ---------------------------------------------------------
+let editingId = null;
+
+function openEditModal(id) {
+  const b = allBudgets.find(x => x.id === id);
+  if (!b) return;
+  editingId = id;
+  document.getElementById("edit-period-type").value = b.period_type;
+  document.getElementById("edit-start").value = b.start_date;
+  document.getElementById("edit-amount").value = b.amount;
+  document.getElementById("edit-modal").classList.remove("hidden");
+}
+
+function closeEditModal() {
+  document.getElementById("edit-modal").classList.add("hidden");
+  editingId = null;
 }
 
 // ---------------------------------------------------------
@@ -421,6 +492,30 @@ document.getElementById("transfer-form").addEventListener("submit", async (e) =>
 });
 
 document.getElementById("transfer-cancel").addEventListener("click", closeTransferModal);
+
+document.getElementById("edit-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  try {
+    await api(`/budgets/${editingId}`, {
+      method: "PUT",
+      body: JSON.stringify({
+        period_type: document.getElementById("edit-period-type").value,
+        start_date: document.getElementById("edit-start").value,
+        amount: document.getElementById("edit-amount").value,
+      }),
+    });
+    closeEditModal();
+    if (isDashboardVisible()) {
+      await renderDashboard();
+    } else {
+      await refreshHistory();
+    }
+  } catch (err) {
+    alert(err.message);
+  }
+});
+
+document.getElementById("edit-cancel").addEventListener("click", closeEditModal);
 
 document.getElementById("include-savings-toggle").addEventListener("change", async (e) => {
   includeSavings = e.target.checked;

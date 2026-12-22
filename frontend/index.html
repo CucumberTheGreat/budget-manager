@@ -206,6 +206,35 @@
   </div>
 </div>
 
+<!-- Edit period modal -->
+<div id="edit-modal" class="modal-backdrop hidden">
+  <div class="modal">
+    <h3>Edit period</h3>
+    <form id="edit-form" class="form-stack">
+      <label>
+        Period
+        <select id="edit-period-type" required>
+          <option value="weekly">Weekly</option>
+          <option value="monthly">Monthly</option>
+        </select>
+      </label>
+      <label>
+        Start date
+        <input type="date" id="edit-start" required>
+      </label>
+      <label>
+        Total budget
+        <input type="number" id="edit-amount" step="0.01" min="0.01" required>
+      </label>
+      <p class="muted" style="margin:0; font-size:0.8rem;">The end date is set automatically from the period type and start date.</p>
+      <div class="modal-actions">
+        <button type="button" class="btn-text" id="edit-cancel">Cancel</button>
+        <button type="submit" class="btn-primary">Save changes</button>
+      </div>
+    </form>
+  </div>
+</div>
+
 <script src="js/app.js"></script>
 </body>
 </html>

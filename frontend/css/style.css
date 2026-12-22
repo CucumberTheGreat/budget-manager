@@ -434,3 +434,14 @@ input:focus, select:focus, button:focus {
   align-items: center;
   gap: 14px;
 }
+/* ---------------------------------------------------------
+   Row actions (View / Edit / Delete)
+--------------------------------------------------------- */
+.row-actions {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  justify-content: flex-end;
+  white-space: nowrap;
+}
+.row-actions .row-delete { font-size: 0.85rem; }

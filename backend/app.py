@@ -88,6 +88,40 @@ def get_budget(budget_id):
     return jsonify(budget.to_dict())
 
 
+@app.route("/api/budgets/<int:budget_id>", methods=["PUT"])
+def update_budget(budget_id):
+    budget = Budget.query.get_or_404(budget_id)
+    data = request.get_json() or {}
+
+    try:
+        period_type = data.get("period_type", budget.period_type)
+        start_date = parse_date(data.get("start_date"), default=budget.start_date)
+        amount = float(data.get("amount", budget.amount))
+    except (ValueError, TypeError):
+        return jsonify({"error": "Invalid date or amount"}), 400
+
+    if period_type not in ("weekly", "monthly"):
+        return jsonify({"error": "period_type must be 'weekly' or 'monthly'"}), 400
+    if amount <= 0:
+        return jsonify({"error": "amount must be a positive number"}), 400
+
+    # Only recalculate the end date (and check overlaps) if the type or start date changed.
+    # Editing just the amount keeps the existing end date, e.g. for a period you ended early.
+    if period_type != budget.period_type or start_date != budget.start_date:
+        end_date = Budget.calculate_end_date(period_type, start_date)
+        for other in Budget.query.filter(Budget.id != budget_id).all():
+            if other.start_date <= end_date and other.end_date >= start_date:
+                return jsonify({
+                    "error": f"That overlaps an existing period ({other.start_date} to {other.end_date})."
+                }), 400
+        budget.period_type = period_type
+        budget.start_date = start_date
+        budget.end_date = end_date
+
+    budget.amount = amount
+    db.session.commit()
+    return jsonify(budget.to_dict())
+
 @app.route("/api/budgets/<int:budget_id>", methods=["DELETE"])
 def delete_budget(budget_id):
     budget = Budget.query.get_or_404(budget_id)
