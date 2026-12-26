@@ -11,6 +11,12 @@ function money(n) {
   return Number(n).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
 
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, c => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+  }[c]));
+}
+
 function todayISO() {
   const d = new Date();
   const pad = n => String(n).padStart(2, "0");
@@ -221,8 +227,8 @@ async function renderExpenses() {
   tbody.innerHTML = expenses.map(e => `
     <tr>
       <td>${e.date}</td>
-      <td>${e.category}</td>
-      <td>${e.note || "—"}</td>
+      <td>${escapeHtml(e.category)}</td>
+      <td>${escapeHtml(e.note || "—")}</td>
       <td class="num">$${money(e.amount)}</td>
       <td><button class="row-delete" data-id="${e.id}">Remove</button></td>
     </tr>
