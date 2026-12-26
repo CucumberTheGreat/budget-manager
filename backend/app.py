@@ -57,7 +57,7 @@ def create_budget():
 
     end_date = Budget.calculate_end_date(period_type, start_date)
 
-    if start_date <= date.today():
+    if start_date <= date.today() <= end_date:
         # Starting now (or backdated): close whatever is active so only one runs at a time
         yesterday = date.today() - timedelta(days=1)
         for old in Budget.query.all():
