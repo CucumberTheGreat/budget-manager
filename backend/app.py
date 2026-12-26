@@ -2,7 +2,7 @@ import os
 import secrets
 from datetime import datetime, date, timedelta
 
-from flask import Flask, request, jsonify, send_from_directory
+from flask import Flask, request, jsonify, send_from_directory, Response
 
 from config import Config
 from models import db, Budget, Expense, SavingsGoal, SavingsTransfer
