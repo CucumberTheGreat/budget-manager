@@ -158,9 +158,18 @@ async function refreshHistory() {
 }
 
 async function renderDashboard() {
+
   currentBudget = await api(`/budgets/${currentBudget.id}`);
   const b = currentBudget;
   const status = b.status;
+
+      const dateInput = document.getElementById("expense-date");
+  dateInput.min = b.start_date;
+  dateInput.max = b.end_date;
+  if (dateInput.value < b.start_date || dateInput.value > b.end_date) {
+    const today = todayISO();
+    dateInput.value = today >= b.start_date && today <= b.end_date ? today : b.start_date;
+  }
 
   document.getElementById("period-heading").textContent =
     { active: "Current period", upcoming: "Upcoming period", past: "Past period" }[status];

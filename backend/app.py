@@ -155,7 +155,7 @@ def list_expenses(budget_id):
 
 @app.route("/api/budgets/<int:budget_id>/expenses", methods=["POST"])
 def add_expense(budget_id):
-    Budget.query.get_or_404(budget_id)
+    budget = Budget.query.get_or_404(budget_id)
     data = request.get_json()
 
     amount = data.get("amount")
@@ -167,6 +167,9 @@ def add_expense(budget_id):
         return jsonify({"error": "amount must be a positive number"}), 400
     if not category:
         return jsonify({"error": "category is required"}), 400
+
+    if not budget.start_date <= expense_date <= budget.end_date:
+        return jsonify({"error": "date must be inside the budget period"}), 400
 
     expense = Expense(
         budget_id=budget_id,
