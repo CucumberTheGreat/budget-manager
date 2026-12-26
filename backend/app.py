@@ -1,3 +1,5 @@
+import os
+import secrets
 from datetime import datetime, date, timedelta
 
 from flask import Flask, request, jsonify, send_from_directory
@@ -8,6 +10,17 @@ from models import db, Budget, Expense, SavingsGoal, SavingsTransfer
 app = Flask(__name__, static_folder="../frontend", static_url_path="")
 app.config.from_object(Config)
 db.init_app(app)
+
+APP_PASSWORD = os.environ.get("APP_PASSWORD")
+
+
+@app.before_request
+def require_password():
+    auth = request.authorization
+    if (APP_PASSWORD and auth and auth.password
+            and secrets.compare_digest(auth.password.encode(), APP_PASSWORD.encode())):
+        return None
+    return Response("Password required", 401, {"WWW-Authenticate": 'Basic realm="Ledger"'})
 
 
 def parse_date(value, default=None):
@@ -276,7 +289,8 @@ def total_savings():
     return jsonify({"total_saved": total})
 
 
+with app.app_context():
+    db.create_all()
+
 if __name__ == "__main__":
-    with app.app_context():
-        db.create_all()
-    app.run(debug=True, port=5000)
+    app.run(debug=os.environ.get("FLASK_DEBUG") == "1", port=5000)
