@@ -481,3 +481,16 @@ input:focus, select:focus, button:focus {
 #confirm-cancel:hover { background: var(--rule); }
 #confirm-ok { color: var(--warning); }
 #confirm-ok:hover { background: var(--warning); color: white; }
+
+.confirm-box {
+  max-width: 480px;
+  border: 2px solid var(--ink);
+}
+#confirm-cancel { border: 1px solid var(--ink); }
+#confirm-ok { border: 1px solid var(--warning); }
+#confirm-warning {
+  color: var(--warning);
+  white-space: pre-line;
+  line-height: 1.7;
+  margin: 20px 0 0;
+}

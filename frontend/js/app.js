@@ -361,13 +361,14 @@ function drawHistory() {
   });
 }
 
-function askConfirm(title, message, okLabel) {
+function askConfirm(title, message, warning, okLabel) {
   const modal = document.getElementById("confirm-modal");
   const okBtn = document.getElementById("confirm-ok");
   const cancelBtn = document.getElementById("confirm-cancel");
 
   document.getElementById("confirm-title").textContent = title;
   document.getElementById("confirm-message").textContent = message;
+  document.getElementById("confirm-warning").textContent = warning;
   okBtn.textContent = okLabel;
   modal.classList.remove("hidden");
   cancelBtn.focus();
@@ -389,7 +390,8 @@ async function deletePeriod(id) {
   const type = b.period_type === "weekly" ? "Weekly" : "Monthly";
   const ok = await askConfirm(
     "Delete period?",
-    `${type} period\n${dateRange(b)}\n\nIts expenses and savings transfers will also be deleted.\nThis can't be undone.`,
+    `${type} period\n${dateRange(b)}`,
+    "Its expenses and savings transfers will also be deleted.\nThis can't be undone.",
     "Delete"
   );
   if (!ok) return;
