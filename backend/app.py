@@ -12,6 +12,7 @@ app.config.from_object(Config)
 db.init_app(app)
 
 APP_PASSWORD = os.environ.get("APP_PASSWORD")
+print("Password set:", bool(APP_PASSWORD))
 
 
 @app.before_request

@@ -445,3 +445,15 @@ input:focus, select:focus, button:focus {
   white-space: nowrap;
 }
 .row-actions .row-delete { font-size: 0.85rem; }
+
+.confirm-box {
+  max-width: 400px;                 /* width */
+  background: var(--paper-raised);  /* box colour */
+  border: 1px solid var(--ink);     /* outline */
+  border-radius: 12px;              /* corner roundness */
+  padding: 24px;                    /* inner space */
+  text-align: center;
+}
+.confirm-box .modal-actions { justify-content: center; }
+#confirm-ok { background: var(--warning); }  /* Delete button */
+#confirm-ok:hover { background: var(--ink); }

@@ -361,15 +361,37 @@ function drawHistory() {
   });
 }
 
+function askConfirm(title, message, okLabel) {
+  const modal = document.getElementById("confirm-modal");
+  const okBtn = document.getElementById("confirm-ok");
+  const cancelBtn = document.getElementById("confirm-cancel");
+
+  document.getElementById("confirm-title").textContent = title;
+  document.getElementById("confirm-message").textContent = message;
+  okBtn.textContent = okLabel;
+  modal.classList.remove("hidden");
+  cancelBtn.focus();
+
+  return new Promise(resolve => {
+    const close = answer => {
+      modal.classList.add("hidden");
+      resolve(answer);
+    };
+    okBtn.onclick = () => close(true);
+    cancelBtn.onclick = () => close(false);
+  });
+}
+
 async function deletePeriod(id) {
   const b = allBudgets.find(x => x.id === id);
   if (!b) return;
 
-  const message =
-    `Delete this ${b.period_type} period (${b.start_date} → ${b.end_date})?\n\n` +
-    `This also deletes its expenses and any money you moved from it into savings goals. ` +
-    `This can't be undone.`;
-  if (!confirm(message)) return;
+    const ok = await askConfirm(
+    "Delete period?",
+    `Delete this ${b.period_type} period (${dateRange(b)})? Its expenses and savings transfers will also be deleted. This can't be undone.`,
+    "Delete"
+  );
+  if (!ok) return;
 
   try {
     await api(`/budgets/${id}`, { method: "DELETE" });
