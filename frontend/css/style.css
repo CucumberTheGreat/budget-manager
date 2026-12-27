@@ -447,13 +447,37 @@ input:focus, select:focus, button:focus {
 .row-actions .row-delete { font-size: 0.85rem; }
 
 .confirm-box {
-  max-width: 400px;                 /* width */
-  background: var(--paper-raised);  /* box colour */
-  border: 1px solid var(--ink);     /* outline */
-  border-radius: 12px;              /* corner roundness */
-  padding: 24px;                    /* inner space */
+  max-width: 420px;
+  border: 1px solid var(--rule);
+  border-radius: 24px;        /* bigger = rounder */
+  padding: 32px;
   text-align: center;
 }
-.confirm-box .modal-actions { justify-content: center; }
-#confirm-ok { background: var(--warning); }  /* Delete button */
-#confirm-ok:hover { background: var(--ink); }
+.confirm-box h3 {
+  font-size: 1.35rem;
+  margin-bottom: 20px;
+}
+#confirm-message {
+  white-space: pre-line;      /* keeps the line breaks */
+  line-height: 1.7;
+  margin: 0;
+}
+.confirm-box .modal-actions {
+  justify-content: center;
+  gap: 12px;
+  margin-top: 28px;
+}
+.confirm-box .modal-actions button {
+  background: transparent;
+  border: none;
+  border-radius: 999px;       /* pill shape */
+  padding: 10px 28px;
+  font-size: 0.95rem;
+  font-weight: 600;
+  text-decoration: none;
+  transition: background 0.2s, color 0.2s;
+}
+#confirm-cancel { color: var(--ink); }
+#confirm-cancel:hover { background: var(--rule); }
+#confirm-ok { color: var(--warning); }
+#confirm-ok:hover { background: var(--warning); color: white; }

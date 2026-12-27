@@ -386,9 +386,10 @@ async function deletePeriod(id) {
   const b = allBudgets.find(x => x.id === id);
   if (!b) return;
 
-    const ok = await askConfirm(
+  const type = b.period_type === "weekly" ? "Weekly" : "Monthly";
+  const ok = await askConfirm(
     "Delete period?",
-    `Delete this ${b.period_type} period (${dateRange(b)})? Its expenses and savings transfers will also be deleted. This can't be undone.`,
+    `${type} period\n${dateRange(b)}\n\nIts expenses and savings transfers will also be deleted.\nThis can't be undone.`,
     "Delete"
   );
   if (!ok) return;
