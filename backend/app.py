@@ -4,6 +4,10 @@ from datetime import datetime, date, timedelta
 
 from flask import Flask, request, jsonify, send_from_directory, Response
 
+from dotenv import load_dotenv
+
+load_dotenv(override=True)
+
 from config import Config
 from models import db, Budget, Expense, SavingsGoal, SavingsTransfer
 
@@ -12,7 +16,6 @@ app.config.from_object(Config)
 db.init_app(app)
 
 APP_PASSWORD = os.environ.get("APP_PASSWORD")
-print("Password set:", bool(APP_PASSWORD))
 
 
 @app.before_request
