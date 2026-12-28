@@ -486,8 +486,8 @@ input:focus, select:focus, button:focus {
   max-width: 480px;
   border: 2px solid var(--ink);
 }
-#confirm-cancel { border: 1px solid var(--ink); }
-#confirm-ok { border: 1px solid var(--warning); }
+#confirm-cancel { border: 2px solid var(--ink); }
+#confirm-ok { border: 2px solid var(--warning); }
 #confirm-warning {
   color: var(--warning);
   white-space: pre-line;
