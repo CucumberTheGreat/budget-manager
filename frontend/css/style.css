@@ -494,3 +494,7 @@ input:focus, select:focus, button:focus {
   line-height: 1.7;
   margin: 20px 0 0;
 }
+
+.category-edit-row { display: flex; gap: 12px; align-items: center; margin-bottom: 10px; }
+.category-edit-row input { flex: 1; min-width: 0; }
+#categories-modal .modal { max-height: 85vh; overflow-y: auto; }

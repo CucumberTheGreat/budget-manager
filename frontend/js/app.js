@@ -576,4 +576,60 @@ document.getElementById("back-to-dashboard-btn").addEventListener("click", async
   await renderDashboard();
 });
 
+let categories = [];
+
+async function loadCategories() {
+  categories = await api("/categories");
+  const select = document.getElementById("expense-category");
+  const chosen = select.value;
+  select.innerHTML = categories.map(c => `<option>${escapeHtml(c.name)}</option>`).join("");
+  if (categories.some(c => c.name === chosen)) select.value = chosen;
+
+  document.getElementById("categories-list").innerHTML = categories.map(c => `
+    <div class="category-edit-row">
+      <input type="text" value="${escapeHtml(c.name)}" maxlength="50">
+      <button type="button" class="btn-text" data-save="${c.id}">Save</button>
+      <button type="button" class="row-delete" data-remove="${c.id}">Delete</button>
+    </div>`).join("");
+}
+
+document.getElementById("categories-list").addEventListener("click", async (e) => {
+  const { save, remove } = e.target.dataset;
+  if (!save && !remove) return;
+  try {
+    if (save) {
+      const name = e.target.parentElement.querySelector("input").value;
+      await api(`/categories/${save}`, { method: "PUT", body: JSON.stringify({ name }) });
+    } else {
+      const category = categories.find(c => c.id === Number(remove));
+      const ok = await askConfirm("Delete category?", category.name, "Past expenses will keep this name.", "Delete");
+      if (!ok) return;
+      await api(`/categories/${remove}`, { method: "DELETE" });
+    }
+    await loadCategories();
+    if (save && isDashboardVisible()) await renderDashboard();
+  } catch (err) {
+    alert(err.message);
+  }
+});
+
+document.getElementById("category-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  try {
+    const name = document.getElementById("category-name").value;
+    await api("/categories", { method: "POST", body: JSON.stringify({ name }) });
+    e.target.reset();
+    await loadCategories();
+  } catch (err) {
+    alert(err.message);
+  }
+});
+
+document.getElementById("manage-categories-btn").addEventListener("click", () =>
+  document.getElementById("categories-modal").classList.remove("hidden"));
+document.getElementById("categories-close").addEventListener("click", () =>
+  document.getElementById("categories-modal").classList.add("hidden"));
+
+loadCategories();
+
 init();

@@ -102,6 +102,7 @@
               <option value="Other">Other</option>
             </select>
           </label>
+          <button type="button" class="btn-text" id="manage-categories-btn" style="align-self:flex-start">Edit categories</button>
           <label>
             Date
             <input type="date" id="expense-date" required>
@@ -232,6 +233,20 @@
         <button type="submit" class="btn-primary">Save changes</button>
       </div>
     </form>
+  </div>
+</div>
+
+<div id="categories-modal" class="modal-backdrop hidden">
+  <div class="modal">
+    <h3>Your categories</h3>
+    <div id="categories-list"></div>
+    <form id="category-form" class="category-edit-row">
+      <input type="text" id="category-name" maxlength="50" placeholder="New category" required>
+      <button type="submit" class="btn-primary">Add</button>
+    </form>
+    <div class="modal-actions">
+      <button type="button" class="btn-text" id="categories-close">Done</button>
+    </div>
   </div>
 </div>
 

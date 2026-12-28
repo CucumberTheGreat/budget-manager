@@ -9,7 +9,7 @@ from dotenv import load_dotenv
 load_dotenv(override=True)
 
 from config import Config
-from models import db, Budget, Expense, SavingsGoal, SavingsTransfer
+from models import db, Budget, Expense, SavingsGoal, SavingsTransfer, Category
 
 app = Flask(__name__, static_folder="../frontend", static_url_path="")
 app.config.from_object(Config)
@@ -292,6 +292,56 @@ def total_savings():
     total = sum((float(g.saved_amount()) for g in goals), 0)
     return jsonify({"total_saved": total})
 
+def category_error(name, current_id=None):
+    if not name or len(name) > 50:
+        return "name must be 1 to 50 characters"
+    for c in Category.query.all():
+        if c.id != current_id and c.name.lower() == name.lower():
+            return "that category already exists"
+
+
+@app.route("/api/categories", methods=["GET"])
+def list_categories():
+    if Category.query.count() == 0:
+        for name in ["Food", "Transport", "Bills", "Entertainment", "Shopping", "Other"]:
+            db.session.add(Category(name=name))
+        db.session.commit()
+    return jsonify([c.to_dict() for c in Category.query.order_by(Category.id).all()])
+
+
+@app.route("/api/categories", methods=["POST"])
+def create_category():
+    name = request.get_json().get("name", "").strip()
+    error = category_error(name)
+    if error:
+        return jsonify({"error": error}), 400
+    category = Category(name=name)
+    db.session.add(category)
+    db.session.commit()
+    return jsonify(category.to_dict()), 201
+
+
+@app.route("/api/categories/<int:category_id>", methods=["PUT"])
+def rename_category(category_id):
+    category = Category.query.get_or_404(category_id)
+    name = request.get_json().get("name", "").strip()
+    error = category_error(name, category_id)
+    if error:
+        return jsonify({"error": error}), 400
+    Expense.query.filter_by(category=category.name).update({"category": name})
+    category.name = name
+    db.session.commit()
+    return jsonify(category.to_dict())
+
+
+@app.route("/api/categories/<int:category_id>", methods=["DELETE"])
+def delete_category(category_id):
+    category = Category.query.get_or_404(category_id)
+    if Category.query.count() == 1:
+        return jsonify({"error": "keep at least one category"}), 400
+    db.session.delete(category)
+    db.session.commit()
+    return jsonify({"deleted": category_id})
 
 with app.app_context():
     db.create_all()
