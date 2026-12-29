@@ -49,11 +49,37 @@ async function api(path, options = {}) {
 // ---------------------------------------------------------
 // Switching between the start screen and the dashboard
 // ---------------------------------------------------------
-function showView(view) {
+function applyView(view) {
   document.getElementById("no-budget-state").classList.toggle("hidden", view !== "start");
   document.getElementById("dashboard").classList.toggle("hidden", view !== "dashboard");
   document.getElementById("back-to-dashboard-btn").classList.toggle("hidden", !(view === "start" && currentBudget));
   drawHistory();
+}
+
+async function showView(view) {
+  const changing = isDashboardVisible() !== (view === "dashboard");
+  const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (!changing || reduceMotion) {
+    applyView(view);
+    return;
+  }
+
+  const curtain = document.createElement("div");
+  curtain.className = "curtain";
+  curtain.innerHTML = "<div></div><div></div>";
+  document.body.append(curtain);
+
+  const [left, right] = curtain.children;
+  const slide = (el, from, to) => el.animate(
+    [{ transform: from }, { transform: to }],
+    { duration: 500, easing: "ease-in-out", fill: "forwards" }
+  ).finished;
+
+  // close, swap the screen while it's covered, then open
+  await Promise.all([slide(left, "translateX(-100%)", "none"), slide(right, "translateX(100%)", "none")]);
+  applyView(view);
+  await Promise.all([slide(left, "none", "translateX(-100%)"), slide(right, "none", "translateX(100%)")]);
+  curtain.remove();
 }
 
 async function openBudget(id) {
