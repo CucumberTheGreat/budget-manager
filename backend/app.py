@@ -33,6 +33,24 @@ def parse_date(value, default=None):
     return datetime.strptime(value, "%Y-%m-%d").date()
 
 
+def ends_same_day_with_entries(budget):
+    """True if closing this period would strand entries made on its first day."""
+    return budget.start_date == date.today() and bool(budget.expenses or budget.savings_transfers)
+
+
+def close_period(budget):
+    """End an active period as of yesterday. One that started today is deleted instead,
+    so we never store an end date that is before the start date."""
+    if budget.start_date < date.today():
+        budget.end_date = date.today() - timedelta(days=1)
+    else:
+        db.session.delete(budget)
+
+
+SAME_DAY_ERROR = ("This period started today and already has expenses or savings. "
+                  "Edit its amount, or wait until tomorrow to end it.")
+
+
 # ---------------------------------------------------------
 # Frontend
 # ---------------------------------------------------------
@@ -76,10 +94,11 @@ def create_budget():
 
     if start_date <= date.today() <= end_date:
         # Starting now (or backdated): close whatever is active so only one runs at a time
-        yesterday = date.today() - timedelta(days=1)
-        for old in Budget.query.all():
-            if old.is_active():
-                old.end_date = yesterday
+        active = [b for b in Budget.query.all() if b.is_active()]
+        if any(ends_same_day_with_entries(b) for b in active):
+            return jsonify({"error": SAME_DAY_ERROR}), 400
+        for old in active:
+            close_period(old)
     else:
         # Future period: leave the current one alone, but don't allow overlaps
         for other in Budget.query.all():
@@ -151,9 +170,13 @@ def delete_budget(budget_id):
 def end_budget_early(budget_id):
     """Close out a budget period early so a new one can be started right away."""
     budget = Budget.query.get_or_404(budget_id)
-    budget.end_date = date.today() - timedelta(days=1)
+    if not budget.is_active():
+        return jsonify({"error": "only a running period can be ended"}), 400
+    if ends_same_day_with_entries(budget):
+        return jsonify({"error": SAME_DAY_ERROR}), 400
+    close_period(budget)
     db.session.commit()
-    return jsonify(budget.to_dict())
+    return jsonify({"ended": budget_id})
 
 
 # ---------------------------------------------------------

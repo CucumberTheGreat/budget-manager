@@ -563,9 +563,13 @@ document.getElementById("include-savings-toggle").addEventListener("change", asy
 });
 
 document.getElementById("end-period-btn").addEventListener("click", async () => {
-  if (confirm("End this period now? It will move to your history and you can start a new one.")) {
-    await api(`/budgets/${currentBudget.id}/end`, { method: "POST" });
-    await init();
+  if (confirm("End this period now? It will move to your history, or be removed if it started today and is empty.")) {
+    try {
+      await api(`/budgets/${currentBudget.id}/end`, { method: "POST" });
+      await init();
+    } catch (err) {
+      alert(err.message);
+    }
   }
 });
 
