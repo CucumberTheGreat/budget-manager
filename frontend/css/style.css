@@ -500,21 +500,13 @@ input:focus, select:focus, button:focus {
 #categories-modal .modal { max-height: 85vh; overflow-y: auto; }
 
 /* ---------------------------------------------------------
-   Curtain transition between dashboard and start screen
+   Soft curtain between dashboard and start screen
 --------------------------------------------------------- */
 .curtain {
   position: fixed;
   inset: 0;
+  width: 100%;
+  height: 100%;
   z-index: 100;
-  display: flex;
-  overflow: hidden;
+  filter: drop-shadow(0 0 18px rgba(34, 40, 31, 0.45));
 }
-.curtain div {
-  flex: 1;
-  /* soft vertical folds in the app's rust red */
-  background: repeating-linear-gradient(90deg,
-    #7F321F 0, #A24328 30px, #B5573A 45px, #A24328 60px, #7F321F 90px);
-  box-shadow: 0 0 24px rgba(34, 40, 31, 0.45);
-}
-.curtain div:first-child { transform: translateX(-100%); }
-.curtain div:last-child  { transform: translateX(100%); }

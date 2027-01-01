@@ -56,6 +56,42 @@ function applyView(view) {
   drawHistory();
 }
 
+// t goes from 0 (closed) to 1 (fully open)
+function drawCurtain(ctx, w, h, t) {
+  const folds = 9;
+  const lag = 0.35; // how far the bottom trails behind the top
+  const ease = (x) => (x < 0.5 ? 4 * x ** 3 : 1 - (-2 * x + 2) ** 3 / 2);
+  ctx.clearRect(0, 0, w, h);
+
+  for (const right of [false, true]) {
+    // position of fold line n at height y
+    const foldX = (n, y) => {
+      const p = ease(Math.min(1, Math.max(0, (t - lag * (y / h)) / (1 - lag))));
+      const sway = Math.sin(y / 110 + n * 1.3 + t * 8) * 12 * Math.sin(Math.PI * t) * (y / h);
+      const x = n === 0 ? -40 : (w / 2) * (1 - p) * (n / folds) + sway;
+      return right ? w - x : x;
+    };
+
+    // fill the strip of fabric between two fold lines, following their curves
+    const strip = (from, to, color) => {
+      ctx.beginPath();
+      for (let y = 0; y < h + 10; y += 10) ctx.lineTo(foldX(from, y), y);
+      for (let y = Math.ceil(h / 10) * 10; y >= 0; y -= 10) ctx.lineTo(foldX(to, y), y);
+      ctx.fillStyle = color;
+      ctx.fill();
+    };
+
+    strip(0, folds, "#7F321F");
+    for (let n = 0; n < folds; n++) {
+      // layered highlights give each fold a rounded look
+      for (const inset of [0.08, 0.2, 0.32, 0.42]) {
+        const from = n === 0 ? 0.3 + inset / 2 : n + inset;
+        strip(from, n + 1 - inset, "rgba(190, 96, 66, 0.3)");
+      }
+    }
+  }
+}
+
 async function showView(view) {
   const changing = isDashboardVisible() !== (view === "dashboard");
   const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -64,22 +100,27 @@ async function showView(view) {
     return;
   }
 
-  const curtain = document.createElement("div");
-  curtain.className = "curtain";
-  curtain.innerHTML = "<div></div><div></div>";
-  document.body.append(curtain);
+  const canvas = document.createElement("canvas");
+  canvas.className = "curtain";
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+  document.body.append(canvas);
+  const ctx = canvas.getContext("2d");
+  const draw = (t) => drawCurtain(ctx, canvas.width, canvas.height, t);
 
-  const [left, right] = curtain.children;
-  const slide = (el, from, to) => el.animate(
-    [{ transform: from }, { transform: to }],
-    { duration: 500, easing: "ease-in-out", fill: "forwards" }
-  ).finished;
-
-  // close, swap the screen while it's covered, then open
-  await Promise.all([slide(left, "translateX(-100%)", "none"), slide(right, "translateX(100%)", "none")]);
+  // fade the closed curtain in, swap the screen behind it, then part it
+  draw(0);
+  await canvas.animate([{ opacity: 0 }, { opacity: 1 }], 200).finished;
   applyView(view);
-  await Promise.all([slide(left, "none", "translateX(-100%)"), slide(right, "none", "translateX(100%)")]);
-  curtain.remove();
+
+  const began = performance.now();
+  const frame = (now) => {
+    const t = Math.min(1, Math.max(0, (now - began) / 1300));
+    draw(t);
+    if (t < 1) requestAnimationFrame(frame);
+    else canvas.remove();
+  };
+  requestAnimationFrame(frame);
 }
 
 async function openBudget(id) {
