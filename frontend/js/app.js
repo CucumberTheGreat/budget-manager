@@ -56,69 +56,109 @@ function applyView(view) {
   drawHistory();
 }
 
-// t goes from 0 (closed) to 1 (fully open)
-function drawCurtain(ctx, w, h, t) {
+// html2canvas takes a picture of the current screen, which becomes the curtain
+const snapshotScript = document.createElement("script");
+snapshotScript.src = "https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js";
+document.head.append(snapshotScript);
+let curtainBusy = false;
+
+// t goes from 0 (the untouched screen) to 1 (fully open)
+function drawCurtain(ctx, picture, w, h, t, scale) {
   const folds = 9;
   const lag = 0.35; // how far the bottom trails behind the top
+  const row = 4;
+  const fold = w / 2 / folds;
   const ease = (x) => (x < 0.5 ? 4 * x ** 3 : 1 - (-2 * x + 2) ** 3 / 2);
   ctx.clearRect(0, 0, w, h);
 
   for (const right of [false, true]) {
-    // position of fold line n at height y
+    const mirror = (x) => (right ? w - x : x);
+    // distance of fold line n from the side of the screen, at height y
     const foldX = (n, y) => {
       const p = ease(Math.min(1, Math.max(0, (t - lag * (y / h)) / (1 - lag))));
       const sway = Math.sin(y / 110 + n * 1.3 + t * 8) * 12 * Math.sin(Math.PI * t) * (y / h);
-      const x = n === 0 ? -40 : (w / 2) * (1 - p) * (n / folds) + sway;
-      return right ? w - x : x;
+      return n === 0 ? 0 : fold * n * (1 - p) + sway;
     };
 
-    // fill the strip of fabric between two fold lines, following their curves
-    const strip = (from, to, color) => {
-      ctx.beginPath();
-      for (let y = 0; y < h + 10; y += 10) ctx.lineTo(foldX(from, y), y);
-      for (let y = Math.ceil(h / 10) * 10; y >= 0; y -= 10) ctx.lineTo(foldX(to, y), y);
-      ctx.fillStyle = color;
-      ctx.fill();
-    };
-
-    strip(0, folds, "#7F321F");
+    // squeeze each piece of the old screen into its new place, row by row
     for (let n = 0; n < folds; n++) {
-      // layered highlights give each fold a rounded look
-      for (const inset of [0.08, 0.2, 0.32, 0.42]) {
-        const from = n === 0 ? 0.3 + inset / 2 : n + inset;
-        strip(from, n + 1 - inset, "rgba(190, 96, 66, 0.3)");
+      const from = right ? w - fold * (n + 1) : fold * n;
+      for (let y = 0; y < h; y += row) {
+        const a = mirror(foldX(n, y));
+        const b = mirror(foldX(n + 1, y));
+        const width = Math.abs(b - a);
+        if (width < 0.1) continue;
+        ctx.drawImage(picture, from * scale, y * scale, fold * scale, row * scale,
+          Math.min(a, b), y, width + 0.7, row + 0.5);
       }
     }
+
+    // soft shadows and highlights that appear as the fabric gathers
+    ctx.globalAlpha = Math.min(1, t * 4);
+    for (let n = 0; n < folds; n++) {
+      const band = (start, end, color) => {
+        ctx.beginPath();
+        for (let y = 0; y < h + 10; y += 10) ctx.lineTo(mirror(foldX(n + start, y)), y);
+        for (let y = Math.ceil(h / 10) * 10; y >= 0; y -= 10) ctx.lineTo(mirror(foldX(n + end, y)), y);
+        ctx.fillStyle = color;
+        ctx.fill();
+      };
+      for (const size of [0.35, 0.22, 0.1]) {
+        band(1 - size, 1, "rgba(34, 40, 31, 0.08)");
+        band(0.45 - size / 2, 0.45 + size / 2, "rgba(255, 255, 255, 0.07)");
+      }
+    }
+    ctx.globalAlpha = 1;
   }
 }
 
 async function showView(view) {
   const changing = isDashboardVisible() !== (view === "dashboard");
+  const onScreen = document.querySelector("#dashboard:not(.hidden), #no-budget-state:not(.hidden)");
   const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  if (!changing || reduceMotion) {
+  if (!changing || !onScreen || reduceMotion || curtainBusy || !window.html2canvas) {
+    applyView(view);
+    return;
+  }
+
+  curtainBusy = true;
+  const w = document.documentElement.clientWidth;
+  const h = window.innerHeight;
+  const scale = window.devicePixelRatio || 1;
+  let picture;
+  try {
+    picture = await html2canvas(document.body, {
+      x: window.scrollX, y: window.scrollY, width: w, height: h,
+      scale, backgroundColor: "#EAE5D8", logging: false,
+    });
+  } catch {
+    curtainBusy = false;
     applyView(view);
     return;
   }
 
   const canvas = document.createElement("canvas");
   canvas.className = "curtain";
-  canvas.width = window.innerWidth;
-  canvas.height = window.innerHeight;
-  document.body.append(canvas);
+  canvas.width = w * scale;
+  canvas.height = h * scale;
+  canvas.style.width = `${w}px`;
+  canvas.style.height = `${h}px`;
   const ctx = canvas.getContext("2d");
-  const draw = (t) => drawCurtain(ctx, canvas.width, canvas.height, t);
-
-  // fade the closed curtain in, swap the screen behind it, then part it
-  draw(0);
-  await canvas.animate([{ opacity: 0 }, { opacity: 1 }], 200).finished;
-  applyView(view);
+  ctx.scale(scale, scale);
+  drawCurtain(ctx, picture, w, h, 0, scale);
+  document.body.append(canvas);
+  applyView(view); // the new screen is now waiting behind the curtain
 
   const began = performance.now();
   const frame = (now) => {
-    const t = Math.min(1, Math.max(0, (now - began) / 1300));
-    draw(t);
-    if (t < 1) requestAnimationFrame(frame);
-    else canvas.remove();
+    const t = Math.min(1, Math.max(0, (now - began) / 1400));
+    drawCurtain(ctx, picture, w, h, t, scale);
+    if (t < 1) {
+      requestAnimationFrame(frame);
+    } else {
+      canvas.remove();
+      curtainBusy = false;
+    }
   };
   requestAnimationFrame(frame);
 }
